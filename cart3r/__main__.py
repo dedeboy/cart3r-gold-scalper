@@ -98,6 +98,7 @@ def scan_account(name, account_id, adapter, brain, guard):
                 result = adapter.place_market_order(account_id, symbol, signal.action, volume, sl, tp)
                 print(f"[{name}] DEMO ORDER RESPONSE: {result}")
                 open_symbols.add(symbol)
+                snapshot["positions"].append({"symbol": symbol})
                 open_count += 1
                 if open_count >= SETTINGS.max_open_positions:
                     print(f"[{name}] position cap reached; ending account scan")
