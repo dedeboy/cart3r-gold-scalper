@@ -12,23 +12,20 @@ This release is **analysis-only**. Live order submission is not implemented. `LI
 - M5 signal engine with M15/H1 trend context; EMA, RSI, MACD and ATR.
 - Risk gates check spread, signal score, open-position ceiling and daily-loss ceiling.
 - Optional Ollama local LLM; optional OpenAI-compatible cloud LLM fallback. LLM is advisory only.
-- Termux supports research/tests/signal processing. MT5 Python integration requires Windows and desktop MT5; Android execution requires a separately secured remote bridge (not included).
+- Android Termux can run the Python strategy and TickerAll read-only market-data adapter; local MetaTrader5 Python integration remains Windows-only.
 
-## Windows setup
-1. Install Python 3.11+ and MetaTrader 5 desktop. Log in to an Exness or Deriv **demo** account.
-2. Clone repo; create venv; install `pip install -r requirements.txt`.
-3. Copy `.env.example` to `.env`; keep `LIVE_TRADING=false`.
-4. Run `python -m cart3r`.
-5. Run `python -m unittest discover -s tests -v`.
-
-## Termux / Windows
-Install Python and dependencies on either platform. Configure a TickerAll API key plus each broker's demo server, login and password in `.env`. The adapter requests a TickerAll session and explicitly refuses an account unless TickerAll reports `isDemo: true`. The local MetaTrader5 fallback is Windows-only.
+## Windows and Termux setup
+1. Install Python 3.11+ and run `pip install -r requirements.txt`.
+2. Copy `.env.example` to `.env`.
+3. Configure a TickerAll API key and each broker's **demo** server, login and password. The adapter explicitly refuses sessions unless TickerAll reports `isDemo: true`.
+4. Run `python -m cart3r` and tests with `python -m unittest discover -s tests -v`.
+5. On Windows only, the optional local MT5 fallback requires the desktop terminal and MetaTrader5 Python package.
 
 ## Hybrid LLM
 Ollama local endpoint is optional. Cloud endpoint is optional and OpenAI-compatible. Set environment variables in `.env`; never commit secrets. If both are configured, local is tried first and cloud is fallback. LLM output cannot authorize or place trades.
 
 ## Configuration
-See `.env.example`. `WATCHLIST=*` scans all symbols available in the logged-in terminal. Broker contract metadata is read per symbol. Missing metadata causes sizing rejection.
+See `.env.example`. `WATCHLIST=*` scans all symbols listed by each connected broker account. Symbol specifications are read per account; missing price/tick metadata causes the relevant quote or sizing operation to be rejected.
 
 ## Not yet implemented
-Order execution, automated order execution, historical tick backtester, economic calendar integration, persistent trade database, and validated profitability. The initial scaffold deliberately avoids live execution.
+Automated order execution, historical tick backtester, economic calendar integration, persistent trade database, and validated profitability. The initial scaffold deliberately avoids live execution.
