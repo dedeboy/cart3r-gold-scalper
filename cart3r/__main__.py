@@ -24,8 +24,7 @@ def scan_account(name, account_id, adapter, brain):
                                   None, SETTINGS.max_daily_loss)
         if signal.action != "HOLD":
             print(f"[{name}] {symbol} {signal.action} score={signal.score} gate={ok} ({why})")
-            if ok:
-                print(brain.commentary(signal))
+            print(brain.commentary(signal))
 
 def main():
     if SETTINGS.live_trading:
