@@ -20,7 +20,7 @@ class MT5Adapter:
     def rates(self,symbol,tf,count):
         import pandas as pd
         table={"M5":self.mt5.TIMEFRAME_M5,"M15":self.mt5.TIMEFRAME_M15,"H1":self.mt5.TIMEFRAME_H1}
-        raw=self.mt5.copy_rates_from_pos(symbol,table[tf],0,count)
+        raw=self.mt5.copy_rates_from_pos(symbol,table[tf],1,count)
         return pd.DataFrame(raw) if raw is not None and len(raw) else None
     def quote(self,symbol):
         t=self.mt5.symbol_info_tick(symbol);i=self.mt5.symbol_info(symbol)
