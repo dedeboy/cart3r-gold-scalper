@@ -1,31 +1,37 @@
-# CART3R AI — Multi-Asset MT5 Scalping Framework
+# CART3R AI — Hybrid Multi-Asset MT5 Scalping Framework
 
-Hybrid local/cloud AI research and deterministic MT5 analysis for Exness and Deriv.
+CART3R is a research and demo-trading framework for Exness MT5 and Deriv MT5. It uses a deterministic strategy/risk layer with optional local Ollama and cloud LLM commentary.
 
-## Safety
-This release is **analysis-only**. Live order submission is not implemented. `LIVE_TRADING=true` is rejected. No profitability or predictive-accuracy claim is made. Validate on demo accounts and with out-of-sample data.
+## Safety and execution state
+- **Live trading is hard-disabled.** Setting `LIVE_TRADING=true` causes startup to stop.
+- Only sessions positively reported by TickerAll as `isDemo: true` are accepted.
+- `DEMO_AUTO_EXECUTION=false` is the default: the bot scans, scores and sizes demo candidates without submitting orders.
+- After backtesting and supervised demo validation, `DEMO_AUTO_EXECUTION=true` can enable autonomous orders on confirmed demo accounts only. A full-access TickerAll API key is required for order writes; a read-only key is recommended for dry-run analysis.
+- Live accounts are rejected regardless of the LLM output or execution setting. Live trading requires a separate future code change and explicit authorization; this release contains no live-trading path.
 
 ## Architecture
-- Preferred cross-platform market-data path: TickerAll REST API connects separate Exness and Deriv MT5 demo sessions and discovers each account's native symbols.
-- Optional Windows-only fallback reads the currently logged-in local MT5 terminal.
-- Symbols and broker-native contract specifications are discovered per connected account; no assumed suffixes or hard-coded contract sizes.
-- M5 signal engine with M15/H1 trend context; EMA, RSI, MACD and ATR.
-- Risk gates check spread and signal score, and fail closed until open-position exposure and daily P&L are available from a verified account-state integration.
-- Optional Ollama local LLM; optional OpenAI-compatible cloud LLM fallback. LLM is advisory only.
-- Android Termux can run the Python strategy and TickerAll read-only market-data adapter; local MetaTrader5 Python integration remains Windows-only.
+- TickerAll REST integration: broker sessions, account equity/positions, native symbol catalog, contract specifications, candles, quotes and (opt-in) demo market orders.
+- Multi-timeframe M5/M15/H1 trend/momentum strategy using EMA, RSI, MACD and ATR.
+- Hybrid AI Brain: local Ollama first, cloud OpenAI-compatible fallback. LLM commentary is advisory and cannot approve trades, change risk or submit orders.
+- Adaptive deterministic risk: 0.10%–0.50% configured bounds, adjusted downward for elevated ATR volatility, weaker signal confidence and equity drawdown. Sizing uses broker `tickValueAccount`, tick size and lot constraints; missing or non-authoritative metadata rejects the candidate.
+- Risk gates: demo-account confirmation, online account state, equity, known open positions, daily drawdown limit, open-position cap, spread ceiling and broker stop-level checks.
+- Android Termux and Windows are supported through TickerAll; local MetaTrader5 Python fallback is Windows-only.
 
-## Windows and Termux setup
-1. Install Python 3.11+ and run `pip install -r requirements.txt`.
-2. Copy `.env.example` to `.env`.
-3. Configure a TickerAll API key and each broker's **demo** server, login and password. The adapter explicitly refuses sessions unless TickerAll reports `isDemo: true`.
-4. Run `python -m cart3r` and tests with `python -m unittest discover -s tests -v`.
-5. On Windows only, the optional local MT5 fallback requires the desktop terminal and MetaTrader5 Python package.
+## Windows / Termux setup
+1. Install Python 3.11+ (Termux: `pkg install python`).
+2. Clone this repository and install dependencies: `python -m pip install -r requirements.txt`.
+3. Copy `.env.example` to `.env`.
+4. Add a TickerAll API key and Exness/Deriv **demo** server, login and password. Never commit `.env`.
+5. Keep `DEMO_AUTO_EXECUTION=false` while testing. Run `python -m cart3r`.
+6. Run unit tests: `python -m unittest discover -s tests -v`.
+
+## Adaptive risk
+The risk controller scales the configured maximum risk down as ATR rises above its recent median, as the signal score weakens, and as equity falls below the persisted UTC-day starting baseline. It never exceeds `MAX_RISK` and refuses a candidate when the daily loss ceiling is reached. Default limits: 0.10% minimum, 0.50% maximum, 2% daily equity drawdown and 3 concurrent positions.
+
+The daily equity baseline is first captured the first time CART3R sees each account on a UTC calendar day and is persisted in `state/risk_state.sqlite3`. On a first-ever install started partway through a day, this is a start-of-bot baseline, not a reconstruction of losses from earlier that day. For controlled validation, start the demo run at the beginning of a UTC day and retain the state database; the system fails closed if the baseline or account equity is unavailable.
 
 ## Hybrid LLM
-Ollama local endpoint is optional. Cloud endpoint is optional and OpenAI-compatible. Set environment variables in `.env`; never commit secrets. If both are configured, local is tried first and cloud is fallback. LLM output cannot authorize or place trades.
+Set `OLLAMA_MODEL` for local Ollama commentary. Optionally set `CLOUD_LLM_BASE_URL`, `CLOUD_LLM_API_KEY` and `CLOUD_LLM_MODEL` for an OpenAI-compatible cloud endpoint. Local is tried first. Do not send broker passwords, API keys or account identifiers to an LLM.
 
-## Configuration
-See `.env.example`. `WATCHLIST=*` scans all symbols listed by each connected broker account. Symbol specifications are read per account; missing price/tick metadata causes the relevant quote or sizing operation to be rejected.
-
-## Not yet implemented
-Automated order execution, historical tick backtester, economic calendar integration, persistent trade database, and validated profitability. The initial scaffold deliberately avoids live execution.
+## Important limitations
+This is not a claim of predictive accuracy or profitability. No real broker session has been connected or validated from this development environment. Backtesting on real tick/spread/commission data, forward demo validation, robust news/session filters, portfolio correlation limits, order lifecycle reconciliation, monitoring/alerts and fault-injection testing remain required before enabling demo order submission. Scalping carries substantial loss risk, especially around spread widening, slippage and market gaps.
