@@ -20,8 +20,8 @@ def scan_account(name, account_id, adapter, brain):
             continue
         signal = evaluate(symbol, m5, m15, h1)
         ok, why = validate_signal(signal, quote["spread_points"], SETTINGS.max_spread_points,
-                                  SETTINGS.min_signal_score, 0, SETTINGS.max_open_positions,
-                                  0.0, SETTINGS.max_daily_loss)
+                                  SETTINGS.min_signal_score, None, SETTINGS.max_open_positions,
+                                  None, SETTINGS.max_daily_loss)
         if signal.action != "HOLD":
             print(f"[{name}] {symbol} {signal.action} score={signal.score} gate={ok} ({why})")
             if ok:
