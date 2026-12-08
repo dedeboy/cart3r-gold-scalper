@@ -8,9 +8,9 @@ This release is **analysis-only**. Live order submission is not implemented. `LI
 ## Architecture
 - Preferred cross-platform market-data path: TickerAll REST API connects separate Exness and Deriv MT5 demo sessions and discovers each account's native symbols.
 - Optional Windows-only fallback reads the currently logged-in local MT5 terminal.
-- Symbols are discovered from that terminal; no assumed suffixes or hard-coded contract sizes.
+- Symbols and broker-native contract specifications are discovered per connected account; no assumed suffixes or hard-coded contract sizes.
 - M5 signal engine with M15/H1 trend context; EMA, RSI, MACD and ATR.
-- Risk gates check spread, signal score, open-position ceiling and daily-loss ceiling.
+- Risk gates check spread and signal score, and fail closed until open-position exposure and daily P&L are available from a verified account-state integration.
 - Optional Ollama local LLM; optional OpenAI-compatible cloud LLM fallback. LLM is advisory only.
 - Android Termux can run the Python strategy and TickerAll read-only market-data adapter; local MetaTrader5 Python integration remains Windows-only.
 
