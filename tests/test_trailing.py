@@ -1,9 +1,17 @@
 import unittest
 
 from cart3r.trailing import calculate_hybrid_trailing, pip_size_for_symbol
+from cart3r.config import SETTINGS
 
 
 class HybridTrailingTests(unittest.TestCase):
+    def test_selected_demo_trailing_defaults(self):
+        self.assertEqual(SETTINGS.trailing_activation_pips, 10.0)
+        self.assertEqual(SETTINGS.trailing_distance_pips, 10.0)
+        self.assertEqual(SETTINGS.trailing_step_pips, 2.0)
+        self.assertFalse(SETTINGS.demo_auto_execution)
+        self.assertFalse(SETTINGS.live_trading)
+
     def setUp(self):
         self.spec = {
             "specSource": "broker", "digits": 5, "point": 0.00001,
