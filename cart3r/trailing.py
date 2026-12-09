@@ -29,10 +29,19 @@ def pip_size_for_symbol(symbol, spec, overrides=None):
     point = spec.get("point")
     if digits is None or point is None or float(point) <= 0:
         return None
-    compact = "".join(ch for ch in symbol if ch.isalpha())
-    if len(compact) == 6 and int(digits) in (3, 5):
+    compact = "".join(ch for ch in symbol if ch.isalpha()).upper()
+    # Infer only recognizable fiat currency pairs; metals and CFDs need overrides.
+    currencies = {
+        "USD", "EUR", "GBP", "JPY", "CHF", "CAD", "AUD", "NZD",
+        "SEK", "NOK", "DKK", "SGD", "HKD", "CNH", "CNY", "MXN",
+        "ZAR", "TRY", "PLN", "CZK", "HUF", "ILS", "THB", "RUB",
+        "BRL", "KRW", "INR", "AED", "SAR", "TWD",
+    }
+    pair = compact[:6]
+    is_fiat_pair = len(pair) == 6 and pair[:3] in currencies and pair[3:] in currencies
+    if is_fiat_pair and int(digits) in (3, 5):
         return float(point) * 10.0
-    if len(compact) == 6 and int(digits) in (2, 4):
+    if is_fiat_pair and int(digits) in (2, 4):
         return float(point)
     # Metals, indices, crypto and energies need an explicit broker-symbol pip unit.
     return None
