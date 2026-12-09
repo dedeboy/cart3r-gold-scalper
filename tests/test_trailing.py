@@ -33,6 +33,7 @@ class HybridTrailingTests(unittest.TestCase):
         self.assertTrue(result.should_modify)
         self.assertGreater(result.new_stop, position["stopLoss"])
         self.assertLess(result.new_stop, quote["bid"])
+        self.assertGreaterEqual(result.new_stop, position["entryPrice"])
 
     def test_existing_stop_never_loosened(self):
         position = {"ticket": 1, "side": "BUY", "entryPrice": 1.10000, "stopLoss": 1.10100}
