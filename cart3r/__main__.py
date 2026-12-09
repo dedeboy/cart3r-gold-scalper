@@ -29,7 +29,7 @@ def _make_order(signal, quote, spec):
     if signal.action == "BUY":
         sl, tp = entry - distance_sl, entry + distance_tp
     else:
-        sl, tp = entry + distance_sl, entry - distance_sl
+        sl, tp = entry + distance_sl, entry - distance_tp
     sl, tp = round(sl, int(digits)), round(tp, int(digits))
     stop_level = float(spec.get("stopLevel") or 0) * float(point)
     if signal.action == "BUY" and (bid - sl < stop_level or tp - ask < stop_level):
