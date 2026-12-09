@@ -73,6 +73,8 @@ def calculate_hybrid_trailing(position, quote, spec, atr, pip_size,
     # Hybrid: 10-pip fixed floor, widened only when ATR requires more room.
     distance_pips = min(max_distance_pips, max(fixed_distance_pips, atr * atr_multiplier / pip_size))
     raw_stop = market - distance_pips * pip_size if side == "BUY" else market + distance_pips * pip_size
+    # Once activation is reached, do not trail on the losing side of entry.
+    raw_stop = max(raw_stop, entry) if side == "BUY" else min(raw_stop, entry)
     stop_level = float(spec.get("stopLevel") or 0) * point
     freeze_level = float(spec.get("freezeLevel") or 0) * point
     min_gap = max(stop_level, freeze_level)
