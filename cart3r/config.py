@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import os
 from dotenv import load_dotenv
 load_dotenv()
@@ -47,7 +47,7 @@ class Settings:
     trailing_step_pips: float = float(os.getenv("TRAILING_STEP_PIPS", "2"))
     trailing_atr_multiplier: float = float(os.getenv("TRAILING_ATR_MULTIPLIER", "1.5"))
     trailing_max_distance_pips: float = float(os.getenv("TRAILING_MAX_DISTANCE_PIPS", "30"))
-    trailing_pip_sizes: dict = _parse_pip_overrides(os.getenv("TRAILING_PIP_SIZES", ""))
+    trailing_pip_sizes: dict = field(default_factory=lambda: _parse_pip_overrides(os.getenv("TRAILING_PIP_SIZES", "")))
     ollama_url: str = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434")
     ollama_model: str = os.getenv("OLLAMA_MODEL", "")
     cloud_url: str = os.getenv("CLOUD_LLM_BASE_URL", "").rstrip("/")
