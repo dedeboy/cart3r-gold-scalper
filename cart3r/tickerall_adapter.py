@@ -5,6 +5,7 @@ import pandas as pd
 
 BASE = "https://api.tickerall.com"
 
+
 class TickerAllAdapter:
     def __init__(self, settings):
         if not settings.tickerall_key:
@@ -42,7 +43,6 @@ class TickerAllAdapter:
             self.accounts[name] = account_id
         if not self.accounts:
             raise RuntimeError("Configure at least one Exness/Deriv demo account")
-        # Re-check each session using the documented live account snapshot.
         for name, account_id in self.accounts.items():
             snap = self.account_snapshot(account_id)
             if snap.get("status") != "online" or snap.get("isDemo") is not True:
@@ -51,6 +51,24 @@ class TickerAllAdapter:
 
     def account_snapshot(self, account_id):
         return self._request("GET", f"/v1/accounts/{account_id}")
+
+    def positions(self, account_id):
+        data = self._request("GET", f"/v1/accounts/{account_id}/positions")
+        rows = data.get("positions")
+        if not isinstance(rows, list):
+            raise RuntimeError("TickerAll positions response is invalid")
+        return rows
+
+    def modify_position_stop(self, account_id, ticket, stop_loss):
+        if account_id not in self.accounts.values():
+            raise RuntimeError("Unknown account id")
+        if float(stop_loss) <= 0:
+            raise ValueError("A protective stop must be positive; clearing stops is prohibited")
+        return self._request(
+            "PATCH", f"/v1/accounts/{account_id}/positions/{int(ticket)}",
+            headers={"Idempotency-Key": str(uuid.uuid4())},
+            json={"stopLoss": float(stop_loss)},
+        )
 
     def symbols(self, account_id):
         data = self._request("GET", f"/v1/accounts/{account_id}/symbols")
@@ -83,7 +101,6 @@ class TickerAllAdapter:
         if not needed.issubset(frame.columns):
             raise RuntimeError(f"{symbol} {timeframe}: candle fields incomplete")
         frame["volume"] = frame.get("tickVolume", 0)
-        # TickerAll's last candle can be forming; exclude it.
         frame = frame.iloc[:-1].tail(count).reset_index(drop=True)
         return frame if len(frame) else None
 

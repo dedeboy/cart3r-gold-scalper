@@ -30,6 +30,19 @@ The risk controller scales the configured maximum risk down as ATR rises above i
 
 The daily equity baseline is first captured the first time CART3R sees each account on a UTC calendar day and is persisted in `state/risk_state.sqlite3`. On a first-ever install started partway through a day, this is a start-of-bot baseline, not a reconstruction of losses from earlier that day. For controlled validation, start the demo run at the beginning of a UTC day and retain the state database; the system fails closed if the baseline or account equity is unavailable.
 
+## Hybrid trailing stop (demo-only)
+- Activation: +10 pips in open profit.
+- Fixed baseline distance: 10 pips behind the live exit-side quote.
+- Trailing step: the proposed stop must improve by at least 2 pips before a modification is sent.
+- Adaptive layer: ATR(14) on M5 can widen the trailing distance to 1.5 × ATR, capped at 30 pips. It never loosens an existing stop.
+- Broker stopLevel / freezeLevel and tick-size rounding are checked before a modification.
+- Only positions whose comment starts with CART3R-AI are managed; manual and other-EA positions are ignored.
+- Conventional 6-letter FX pairs infer pip size from broker digits. Metals, indices, crypto and energy symbols require explicit price-unit overrides in TRAILING_PIP_SIZES; do not assume XAUUSD or an index has a universal pip size.
+- When DEMO_AUTO_EXECUTION=false, trailing decisions are printed as dry-run proposals. When true, the documented TickerAll PATCH position endpoint is used, but only after the session is confirmed demo.
+- The trailing calculator is deterministic risk code. The LLM cannot set, approve, or loosen stops.
+
+Example: TRAILING_PIP_SIZES=XAUUSD:0.1,US30:1,BTCUSD:1 is illustrative only. Confirm each symbol's intended pip convention against the broker before using it.
+
 ## Hybrid LLM
 Set `OLLAMA_MODEL` for local Ollama commentary. Optionally set `CLOUD_LLM_BASE_URL`, `CLOUD_LLM_API_KEY` and `CLOUD_LLM_MODEL` for an OpenAI-compatible cloud endpoint. Local is tried first. Do not send broker passwords, API keys or account identifiers to an LLM.
 

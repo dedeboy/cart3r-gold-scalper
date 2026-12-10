@@ -6,6 +6,8 @@ from .indicators import enrich
 from .risk import adaptive_risk_fraction, estimate_volume, validate_account_state
 from .daily_guard import DailyEquityGuard
 from .llm import HybridBrain
+from .position_manager import manage_open_positions
+
 
 def _make_order(signal, quote, spec):
     digits = spec.get("digits")
@@ -36,6 +38,7 @@ def _make_order(signal, quote, spec):
         raise ValueError("Broker stop-level constraint not satisfied")
     return entry, sl, tp, distance_sl
 
+
 def scan_account(name, account_id, adapter, brain, guard):
     snapshot = adapter.account_snapshot(account_id)
     if snapshot.get("status") != "online" or snapshot.get("isDemo") is not True:
@@ -52,6 +55,8 @@ def scan_account(name, account_id, adapter, brain, guard):
     open_count = len(positions)
     symbols = adapter.symbols(account_id)
     specs = adapter.specs(account_id)
+    # Manage existing CART3R positions before considering new entries.
+    manage_open_positions(name, account_id, adapter, snapshot, specs, SETTINGS)
     print(f"[{name}] online DEMO | equity={equity} {account.get('currency')} | positions={open_count} | symbols={len(symbols)}")
     for symbol in symbols:
         if symbol not in specs or symbol in open_symbols:
@@ -65,7 +70,10 @@ def scan_account(name, account_id, adapter, brain, guard):
             quote = adapter.quote(account_id, symbol)
             if not quote or quote.get("bid") is None or quote.get("ask") is None:
                 continue
-            spread_points = (quote["ask"] - quote["bid"]) / float(spec.get("point") or 0)
+            point = float(spec.get("point") or 0)
+            if point <= 0:
+                continue
+            spread_points = (quote["ask"] - quote["bid"]) / point
             if spread_points > SETTINGS.max_spread_points:
                 continue
             signal = evaluate(symbol, m5, m15, h1)
@@ -108,6 +116,7 @@ def scan_account(name, account_id, adapter, brain, guard):
         except Exception as exc:
             print(f"[{name}] {symbol}: API/market error — {exc}")
 
+
 def main():
     if SETTINGS.live_trading:
         raise SystemExit("HARD SAFETY LOCK: live trading is prohibited in this build.")
@@ -119,6 +128,9 @@ def main():
     accounts = adapter.connect()
     print("CART3R AI autonomous strategy initialized in DEMO-ONLY mode.")
     print("Demo order submission:", "ENABLED" if SETTINGS.demo_auto_execution else "DISABLED (dry-run)")
+    print(f"Hybrid trailing: activation=+{SETTINGS.trailing_activation_pips:g} pips | "
+          f"distance={SETTINGS.trailing_distance_pips:g} pips | "
+          f"step={SETTINGS.trailing_step_pips:g} pips | ATR multiplier={SETTINGS.trailing_atr_multiplier:g}")
     try:
         while True:
             for broker_name, account_id in accounts.items():
@@ -128,6 +140,7 @@ def main():
         print("CART3R AI stopped.")
     finally:
         adapter.close()
+
 
 if __name__ == "__main__":
     main()
