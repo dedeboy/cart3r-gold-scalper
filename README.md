@@ -17,11 +17,43 @@ CART3R is a research and demo-trading framework for Exness MT5 and Deriv MT5. It
 - Risk gates: demo-account confirmation, online account state, equity, known open positions, daily drawdown limit, open-position cap, spread ceiling and broker stop-level checks.
 - Android Termux and Windows are supported through TickerAll; local MetaTrader5 Python fallback is Windows-only.
 
+## Termux: first-time clone
+Run these commands in the Termux app, one block at a time. This gets the repository onto your Android device; it does not connect a broker or place trades.
+
+1. Update Termux packages and install Git, Python and the Nano editor:
+
+```bash
+pkg update -y && pkg upgrade -y
+pkg install git python nano -y
+```
+
+2. Go to your Termux home directory and clone the public repository:
+
+```bash
+cd ~
+git clone https://github.com/dedeboy/cart3r-gold-scalper.git
+```
+
+3. Enter the cloned project folder:
+
+```bash
+cd ~/cart3r-gold-scalper
+```
+
+4. Verify that you are on the `main` branch and inspect the files:
+
+```bash
+git branch --show-current
+ls -la
+```
+
+The branch command should print `main`. If Git reports that the destination folder already exists, do not delete it blindly; inspect it with `ls -la ~/cart3r-gold-scalper` first. If any command fails, stop and resolve that error before continuing.
+
 ## Windows / Termux setup
 1. Install Python 3.11+ (Termux: `pkg install python`).
 2. Clone this repository and install dependencies: `python -m pip install -r requirements.txt`.
 3. Copy `.env.example` to `.env`.
-4. Add a TickerAll API key and Exness/Deriv **demo** server, login and password. Never commit `.env`.
+4. Add a TickerAll API key and Deriv **demo** server, login and password locally in `.env`. Never paste secrets into chat or commit `.env`.
 5. Keep `DEMO_AUTO_EXECUTION=false` while testing. Run `python -m cart3r`.
 6. Run unit tests: `python -m unittest discover -s tests -v`.
 
@@ -41,7 +73,7 @@ The daily equity baseline is first captured the first time CART3R sees each acco
 - When DEMO_AUTO_EXECUTION=false, trailing decisions are printed as dry-run proposals. When true, the documented TickerAll PATCH position endpoint is used, but only after the session is confirmed demo.
 - The trailing calculator is deterministic risk code. The LLM cannot set, approve, or loosen stops.
 
-Example: TRAILING_PIP_SIZES=XAUUSD:0.1,US30:1,BTCUSD:1 is illustrative only. Confirm each symbol's intended pip convention against the broker before using it.
+Example: `TRAILING_PIP_SIZES=XAUUSD:0.1,US30:1,BTCUSD:1` is illustrative only. Confirm each symbol's intended pip convention against the broker before using it.
 
 ## Hybrid LLM
 Set `OLLAMA_MODEL` for local Ollama commentary. Optionally set `CLOUD_LLM_BASE_URL`, `CLOUD_LLM_API_KEY` and `CLOUD_LLM_MODEL` for an OpenAI-compatible cloud endpoint. Local is tried first. Do not send broker passwords, API keys or account identifiers to an LLM.
